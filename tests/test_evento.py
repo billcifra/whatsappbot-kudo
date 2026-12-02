@@ -82,6 +82,8 @@ def test_promo_bjj_2x1_durante_el_evento():
     assert "BJJ 2x1" in EVENTO_TEASER and "19:30–21:00" in EVENTO_TEASER
     bloque = construir_contexto_fechas(DURANTE)
     assert "PROMOCIÓN BJJ 2x1" in bloque and "Nelson Escobar" in bloque
+    # La promo no debe hacer que el agente omita el turno de la tarde.
+    assert "NO cambia los horarios de BJJ" in bloque and "17:00 a 18:30" in bloque
     assert "UNA persona sola" in bloque  # sin pareja: prueba gratis y precio normal
     assert any("inscripción es directa" in t for t in RESPUESTA_PROMO_BJJ)
     despues = construir_contexto_fechas(DESPUES)
