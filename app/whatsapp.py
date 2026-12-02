@@ -88,8 +88,8 @@ class WhatsAppClient:
             "messaging_product": "whatsapp", "to": para, "type": "text", "text": {"body": texto}})
 
     async def enviar_menu(self, para: str, cuerpo: str = MENU_BODY, filas: list[dict[str, str]] | None = None) -> bool:
-        """Menú principal como lista interactiva: al tocar una fila, Meta reenvía su `id` (1-7, u 8 si hay
-        evento). `filas` permite agregar la opción del evento vigente (ver contenido.menu_rows)."""
+        """Menú principal como lista interactiva: al tocar una fila, Meta reenvía su `id` (1-7, u 8+ si hay
+        evento). `filas` permite agregar las opciones del evento vigente (ver contenido.menu_rows)."""
         return await self._post("Menú WhatsApp", {
             "messaging_product": "whatsapp", "to": para, "type": "interactive",
             "interactive": {

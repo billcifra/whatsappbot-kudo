@@ -24,10 +24,12 @@ FERIADOS = {
 # ---------------------------------------------
 # Evento temporal vigente (camps de vacaciones, promociones, etc.).
 # Se promociona automáticamente solo mientras hoy <= EVENTO_PROMO_HASTA;
-# después desaparece de las respuestas del bot (bienvenida, agente y opción 8 del menú)
+# después desaparece de las respuestas del bot (bienvenida, agente y opciones 8+ del menú)
 # sin tocar más código.
 # Para anunciar un evento nuevo, llena estas constantes y RESPUESTA_EVENTO / FILA_MENU_EVENTO;
-# sin evento, deja EVENTO_PROMO_HASTA en "".
+# si el evento trae más de una opción de menú (como la promo BJJ 2x1, opción 9), agrégalas a
+# FILAS_MENU_EVENTO / RESPUESTAS_EVENTO (máximo 10 filas en total en la lista de WhatsApp).
+# Sin evento, deja EVENTO_PROMO_HASTA en "".
 # ---------------------------------------------
 EVENTO_ID = "vacacional_2026_27"   # se guarda en contactos.evento; el panel filtra por él
 EVENTO_NOMBRE = "Curso vacacional"  # nombre corto para el panel
@@ -35,7 +37,9 @@ EVENTO_DESDE = "2026-12-01"         # primer día del evento (para frasear "empi
 EVENTO_PROMO_HASTA = "2027-01-29"   # último día de promoción (YYYY-MM-DD); "" = sin evento
 EVENTO_TEASER = (                   # línea corta para el mensaje de bienvenida; terminar en "\n\n"
     "☀️ *¡Curso vacacional de Kudo para niños y jóvenes (7 a 17 años)!* "
-    "Diciembre y enero, *Bs. 400 los dos meses*.\n\n"
+    "Diciembre y enero, *Bs. 400 los dos meses*, con inscripción directa.\n"
+    "🥋 *BJJ 2x1 para nuevos alumnos:* se inscriben dos y pagan una sola mensualidad "
+    "(Lun/Mié/Vie 19:30–21:00).\n\n"
 )
 EVENTO_INFO = (                     # descripción: nombre, fechas, horarios, precios
     "CURSO VACACIONAL DE KUDO (arte marcial mixto japonés) — diciembre 2026 / enero 2027:\n"
@@ -45,10 +49,21 @@ EVENTO_INFO = (                     # descripción: nombre, fechas, horarios, pr
     "  • Grupo JUVENIL (13 a 17 años): 8:30–9:30 (mañana) ó 14:30–15:30 (tarde).\n"
     "  • Receso vacacional: del 25 de diciembre al 1 de enero (el dojo está cerrado esos días).\n"
     "  • Promoción por vacaciones: Bs. 400 por los DOS meses (diciembre y enero).\n"
-    "  • Primera clase de prueba GRATIS, sin compromiso.\n"
+    "  • SIN clase de prueba: la inscripción es directa (Bs. 400 por diciembre y enero).\n"
     "  • Lugar: Cañada Strongest N.º 1847, Edificio 'Sarawi' — Dojo 'KUDO' "
     "(a media cuadra de la plaza del Estudiante).\n"
     "  • Las clases regulares (Kudo niños, jóvenes y adultos, y BJJ) siguen con su horario normal.\n"
+    "\n"
+    "PROMOCIÓN BJJ 2x1 DE VACACIONES (Brazilian Jiu-Jitsu, válida hasta el viernes 29 de enero de 2027):\n"
+    "  • 2x1 para NUEVOS alumnos: dos personas nuevas que se inscriben juntas pagan UNA sola "
+    "mensualidad: Bs. 250 AL MES entre los dos, en lugar de Bs. 250 al mes cada uno. (Es un precio "
+    "mensual; no lo confundas con el curso vacacional, que es Bs. 400 por dos meses.)\n"
+    "  • Solo en la clase de la NOCHE: lunes, miércoles y viernes de 19:30 a 21:00.\n"
+    "  • Profesor: Nelson Escobar, cinturón negro 2.º grado en BJJ (Altitud MMA y PS Phoenix BJJ).\n"
+    "  • Para mujeres y varones, desde principiantes hasta avanzados.\n"
+    "  • Con el 2x1 NO hay clase de prueba: la inscripción es directa.\n"
+    "  • NO aplica al BJJ de la tarde (17:00–18:30) ni a BJJ Kids: esos siguen con su precio normal "
+    "y su clase de prueba gratis.\n"
 )
 EVENTO_INSTRUCCIONES = (            # instrucciones al agente sobre cómo responder/promocionarlo
     "INSTRUCCIONES sobre el curso vacacional:\n"
@@ -64,15 +79,41 @@ EVENTO_INSTRUCCIONES = (            # instrucciones al agente sobre cómo respon
     "cuando ofrezcas el menú. Compara FECHA_HOY con el inicio (2026-12-01) para frasear: si aún no "
     "empieza di que 'empieza el martes 1 de diciembre'; si ya está dentro de las fechas, di que "
     "'está en curso'.\n"
-    "  • El curso vacacional TAMBIÉN tiene clase de prueba GRATIS, sin compromiso: invítalos a "
-    "venir a una clase del horario de su grupo (lunes, miércoles o viernes) y coordina el día como "
-    "cualquier clase de prueba (respetando el receso y los FERIADOS). Después de la prueba, el curso "
-    "cuesta Bs. 400 por diciembre y enero. Si preguntan por un precio que no figura aquí (por "
-    "ejemplo, entrar a mitad del curso o un solo mes), NO lo inventes: indica que lo consulten en "
-    "el dojo.\n"
-    "  • Para inscribirse: en el dojo, o usa `solicitar_asistencia_humana` si quieren que el "
-    "equipo los contacte para la inscripción.\n"
+    "  • El curso vacacional NO tiene clase de prueba: la inscripción es directa. Cuando hables del "
+    "curso vacacional, NUNCA ofrezcas, menciones ni coordines una clase de prueba (ni gratis ni de "
+    "ningún tipo); esto reemplaza, solo para el curso vacacional, la regla general de invitar a la "
+    "clase de prueba gratuita. En su lugar, cierra invitando a INSCRIBIRSE. Cuando ya sepas la edad "
+    "(grupo) y el turno (mañana o tarde), pregunta si quiere inscribirlo/a.\n"
+    "  • El curso cuesta Bs. 400 por diciembre y enero. Si preguntan por un precio que no figura "
+    "aquí (por ejemplo, entrar a mitad del curso o un solo mes), NO lo inventes: indica que lo "
+    "consulten en el dojo.\n"
+    "  • Para inscribirse: directamente en el dojo en el horario del curso (lunes, miércoles o "
+    "viernes, respetando el receso y los FERIADOS), o, si prefieren que el equipo los contacte "
+    "para la inscripción, ofrécelo y usa `solicitar_asistencia_humana`.\n"
     "  • En el menú interactivo, la opción 'Curso vacacional' muestra este curso.\n"
+    "\n"
+    "INSTRUCCIONES sobre la promo BJJ 2x1:\n"
+    "  • Menciónala de forma proactiva cuando un joven o adulto se interese por BJJ, o cuando "
+    "pregunten por promociones de vacaciones.\n"
+    "  • Si se van a inscribir DOS personas nuevas juntas (pareja, amigo, familiar) en BJJ de la "
+    "noche, aplica el 2x1: inscripción DIRECTA, SIN clase de prueba. No ofrezcas ni coordines clase "
+    "de prueba para ellos (esto prevalece sobre la regla general de la clase de prueba); cierra "
+    "invitando a inscribirse: en el dojo (lunes, miércoles o viernes a las 19:30, respetando el "
+    "receso y los FERIADOS) o, si prefieren que el equipo los contacte, ofrécelo y usa "
+    "`solicitar_asistencia_humana`.\n"
+    "  • Si es UNA persona sola, el 2x1 no aplica: sigue la clase de prueba GRATIS y el precio "
+    "normal (Bs. 250 al mes). En esa misma respuesta, SIEMPRE agrega una línea breve contándole "
+    "que, si se anima a venir con alguien más (amigo, pareja, familiar), pueden aprovechar el 2x1 "
+    "y pagar una sola mensualidad entre los dos.\n"
+    "  • El BJJ de la tarde (17:00–18:30) y BJJ Kids NO tienen 2x1: siguen con su clase de prueba "
+    "gratis y precio normal.\n"
+    "  • Si preguntan algo de la promo que no figura aquí (por ejemplo, qué pasa desde el segundo "
+    "mes o si deben pagar juntos), NO lo inventes: indica que lo consulten en el dojo.\n"
+    "  • Apenas alguien muestre interés en BJJ de la noche (solo o con la promo), llama a "
+    "`guardar_datos_prospecto` con disciplina='BJJ' y turno='noche' (más el nombre si lo tienes) "
+    "ANTES de responder. `interes_evento=true` es SOLO para el curso vacacional, no para la promo "
+    "de BJJ.\n"
+    "  • En el menú interactivo, la opción 'Promo BJJ 2x1' muestra esta promoción.\n"
 )
 # Opción 8 del menú: solo aparece mientras el evento está vigente.
 FILA_MENU_EVENTO = {"id": "8", "title": "Curso vacacional", "description": "Kudo 7 a 17 años · dic–ene · Bs. 400"}
@@ -86,10 +127,29 @@ RESPUESTA_EVENTO = [
     "⛔ Receso: 25 de diciembre al 1 de enero.",
 
     "💰 *Promoción por vacaciones:* Bs. *400* por diciembre y enero.\n"
-    "🎁 La *primera clase es GRATIS*, sin compromiso.\n"
+    "📝 *Inscripción directa* (el curso no tiene clase de prueba).\n"
     "📍 Cañada Strongest N.º 1847, Ed. Sarawi — a media cuadra de la plaza del Estudiante.\n\n"
-    "👉 ¿Qué edad tiene tu hijo/a? Te digo su grupo y coordinamos su clase de prueba. 😊",
+    "👉 ¿Qué edad tiene tu hijo/a? Te digo su grupo y te ayudo con la inscripción. 😊",
 ]
+# Opción 9 del menú: promo BJJ 2x1, misma vigencia que el evento.
+FILA_MENU_PROMO_BJJ = {"id": "9", "title": "Promo BJJ 2x1",
+                       "description": "Nuevos alumnos · Lun/Mié/Vie 19:30 · hasta el 29 de enero"}
+RESPUESTA_PROMO_BJJ = [
+    "🔥 *¡Estas vacaciones, entrena Brazilian Jiu-Jitsu!* 🥋\n\n"
+    "💥 *Promoción 2x1 para nuevos alumnos:* se inscriben dos y pagan *una sola mensualidad* "
+    "(Bs. 250 al mes entre los dos).\n\n"
+    "📅 Lunes, miércoles y viernes · 🕢 19:30 a 21:00\n"
+    "🥋 Mujeres y varones, de principiantes a avanzados.\n"
+    "🏆 Prof. Nelson Escobar, cinturón negro 2.º grado (Altitud MMA y PS Phoenix BJJ).\n"
+    "⏳ Válida hasta el 29 de enero.",
+
+    "📝 Con el 2x1 la *inscripción es directa* (sin clase de prueba).\n"
+    "📍 Cañada Strongest N.º 1847, a media cuadra de la plaza del Estudiante.\n\n"
+    "👉 ¿Ya tienes con quién inscribirte? Dime sus nombres y te ayudo con la inscripción. 😊",
+]
+# Opciones del menú y respuestas fijas que existen solo mientras el evento está vigente.
+FILAS_MENU_EVENTO = [FILA_MENU_EVENTO, FILA_MENU_PROMO_BJJ]
+RESPUESTAS_EVENTO = {FILA_MENU_EVENTO["id"]: RESPUESTA_EVENTO, FILA_MENU_PROMO_BJJ["id"]: RESPUESTA_PROMO_BJJ}
 # --- Ejemplo (Winter Camp jul-2026), dejar comentado como plantilla: ---
 # EVENTO_PROMO_HASTA = "2026-07-17"
 # EVENTO_TEASER = (
@@ -234,7 +294,7 @@ FALLA_AGENTE = ("Disculpa, tuve un problema técnico 🙏 "
                 "Mientras lo resolvemos, toca una opción del menú 👇")
 
 # Nombre corto de cada opción del menú (para el historial y el panel).
-TITULO_OPCION = {fila["id"]: fila["title"] for fila in [*MENU_ROWS, FILA_MENU_EVENTO]}
+TITULO_OPCION = {fila["id"]: fila["title"] for fila in [*MENU_ROWS, *FILAS_MENU_EVENTO]}
 
 
 def evento_vigente(hoy: str) -> bool:
@@ -243,16 +303,16 @@ def evento_vigente(hoy: str) -> bool:
 
 
 def menu_rows(hoy: str) -> list[dict[str, str]]:
-    """Filas del menú interactivo: las fijas y, si hay evento vigente, la opción 8."""
-    return [*MENU_ROWS, FILA_MENU_EVENTO] if evento_vigente(hoy) else list(MENU_ROWS)
+    """Filas del menú interactivo: las fijas y, si hay evento vigente, las del evento (8 y 9)."""
+    return [*MENU_ROWS, *FILAS_MENU_EVENTO] if evento_vigente(hoy) else list(MENU_ROWS)
 
 
 def respuesta_directa(clave: str, hoy: str) -> list[str] | None:
     """Mensajes fijos de una opción del menú, o None si no es una opción disponible hoy."""
     if clave in respuestas_directas:
         return respuestas_directas[clave]
-    if clave == FILA_MENU_EVENTO["id"] and evento_vigente(hoy):
-        return RESPUESTA_EVENTO
+    if evento_vigente(hoy):
+        return RESPUESTAS_EVENTO.get(clave)
     return None
 
 
@@ -268,6 +328,6 @@ def construir_bienvenida(hoy: str) -> str:
         "¡Hola! 👋 Bienvenido/a a *KUDO Bolivia*, tu centro de artes marciales en La Paz.\n\n"
         f"{teaser}"
         "🥋 Entrenamos *Kudo*, *Brazilian Jiu-Jitsu* y *Defensa Personal* (Kick Boxing próximamente).\n"
-        "🎁 *¡Tu primera clase es completamente GRATIS!* Sin compromiso.\n\n"
+        "🎁 *¡Tu primera clase regular es GRATIS!* Sin compromiso.\n\n"
         "Para ayudarte mejor, ¿cómo te llamas? 😊"
     )

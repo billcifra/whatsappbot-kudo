@@ -10,8 +10,9 @@ from zoneinfo import ZoneInfo
 from fastapi.testclient import TestClient
 
 from app.agente import build_agent_input, construir_contexto_fechas
-from app.contenido import (EVENTO_ID, EVENTO_TEASER, FILA_MENU_EVENTO, MENU_ROWS, RESPUESTA_EVENTO,
-                           construir_bienvenida, evento_vigente, menu_rows, respuesta_directa)
+from app.contenido import (EVENTO_ID, EVENTO_TEASER, FILAS_MENU_EVENTO, MENU_ROWS, RESPUESTA_EVENTO,
+                           RESPUESTA_PROMO_BJJ, construir_bienvenida, evento_vigente, menu_rows,
+                           respuesta_directa)
 from app.main import crear_app
 from app.panel.auth import hash_clave
 from app.panel.metricas import grupo_edad
@@ -39,17 +40,25 @@ def test_vigencia_del_evento_en_los_bordes():
 
 
 def test_menu_y_respuestas_segun_la_fecha():
-    assert menu_rows("2026-12-02") == [*MENU_ROWS, FILA_MENU_EVENTO]
+    assert menu_rows("2026-12-02") == [*MENU_ROWS, *FILAS_MENU_EVENTO]
     assert menu_rows("2027-01-30") == MENU_ROWS
     assert respuesta_directa("8", "2026-12-02") == RESPUESTA_EVENTO
+    assert respuesta_directa("9", "2026-12-02") == RESPUESTA_PROMO_BJJ
     assert respuesta_directa("8", "2027-01-30") is None
+    assert respuesta_directa("9", "2027-01-30") is None
     assert respuesta_directa("2", "2027-01-30") is not None
-    assert len(FILA_MENU_EVENTO["title"]) <= 24 and len(FILA_MENU_EVENTO["description"]) <= 72
+    # Límites de la lista interactiva de WhatsApp: 10 filas, título <= 24, descripción <= 72.
+    assert len(menu_rows("2026-12-02")) <= 10
+    for fila in FILAS_MENU_EVENTO:
+        assert len(fila["title"]) <= 24 and len(fila["description"]) <= 72, fila
 
 
 def test_bienvenida_con_teaser_solo_durante_el_evento():
     assert EVENTO_TEASER in construir_bienvenida("2026-12-02")
     assert EVENTO_TEASER not in construir_bienvenida("2027-01-30")
+    # La clase gratis es de las clases regulares; el vacacional es de inscripción directa.
+    assert "inscripción directa" in EVENTO_TEASER
+    assert "primera clase regular es GRATIS" in construir_bienvenida("2026-12-02")
 
 
 def test_contexto_del_agente_incluye_evento_y_receso():
@@ -58,6 +67,25 @@ def test_contexto_del_agente_incluye_evento_y_receso():
     assert "2026-12-25" in bloque and "2027-01-01" in bloque
     despues = construir_contexto_fechas(DESPUES)
     assert "EVENTO_VIGENTE" not in despues and "2026-12-25" not in despues
+
+
+def test_vacacional_sin_clase_de_prueba():
+    # El vacacional es de inscripción directa: ni la opción 8 ni el bloque del agente ofrecen prueba.
+    assert not any("prueba gratis" in t.lower() or "clase de prueba." in t.lower() or "coordinamos" in t
+                   for t in RESPUESTA_EVENTO)
+    assert any("Inscripción directa" in t for t in RESPUESTA_EVENTO)
+    bloque = construir_contexto_fechas(DURANTE)
+    assert "SIN clase de prueba" in bloque and "vacacional TAMBIÉN tiene clase de prueba" not in bloque
+
+
+def test_promo_bjj_2x1_durante_el_evento():
+    assert "BJJ 2x1" in EVENTO_TEASER and "19:30–21:00" in EVENTO_TEASER
+    bloque = construir_contexto_fechas(DURANTE)
+    assert "PROMOCIÓN BJJ 2x1" in bloque and "Nelson Escobar" in bloque
+    assert "UNA persona sola" in bloque  # sin pareja: prueba gratis y precio normal
+    assert any("inscripción es directa" in t for t in RESPUESTA_PROMO_BJJ)
+    despues = construir_contexto_fechas(DESPUES)
+    assert "2x1" not in despues and "2x1" not in construir_bienvenida("2027-01-30")
 
 
 def test_perfil_del_agente_muestra_edad_y_evento():
@@ -82,8 +110,18 @@ def test_opcion_8_durante_el_evento(settings):
     enviar(svc, payload(tipo="interactive", interactivo="8", msg_id="wamid.8"))
     assert wa.textos_a(CLIENTE) == RESPUESTA_EVENTO
     assert agente.entradas == []
-    assert wa.filas_menu[-1] == [*MENU_ROWS, FILA_MENU_EVENTO]
+    assert wa.filas_menu[-1] == [*MENU_ROWS, *FILAS_MENU_EVENTO]
     assert store.contacto(CLIENTE)["evento"] == EVENTO_ID
+
+
+def test_opcion_9_promo_bjj_no_marca_evento(settings):
+    svc, agente, wa, _, store = armar(settings)
+    con_fecha(svc, DURANTE)
+    saludado(svc, wa)
+    enviar(svc, payload(tipo="interactive", interactivo="9", msg_id="wamid.9"))
+    assert wa.textos_a(CLIENTE) == RESPUESTA_PROMO_BJJ
+    assert agente.entradas == []
+    assert store.contacto(CLIENTE)["evento"] is None
 
 
 def test_opcion_8_despues_del_evento_va_al_agente(settings):
