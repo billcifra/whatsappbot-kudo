@@ -111,8 +111,10 @@ def armar(settings, respuestas=None, texto_audio="hola, quiero info de bjj"):
 
 
 def payload(texto: str = "", msg_id: str = "wamid.1", de: str = CLIENTE, tipo: str = "text",
-            interactivo: str | None = None) -> dict:
+            interactivo: str | None = None, referral: dict | None = None) -> dict:
     m: dict = {"from": de, "id": msg_id, "timestamp": str(int(time.time())), "type": tipo}
+    if referral:
+        m["referral"] = referral   # mensaje enviado desde un anuncio "clic a WhatsApp"
     if tipo == "text":
         m["text"] = {"body": texto}
     elif tipo == "interactive":

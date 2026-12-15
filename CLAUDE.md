@@ -42,7 +42,7 @@ Volume montado en `/data` (`DATA_DIR=/data`).
 | `contenido.py` | Menú 1–7 (`respuestas_directas`, `MENU_ROWS`), bienvenida, `FERIADOS`, evento temporal (`EVENTO_*`; opciones 8+ en `FILAS_MENU_EVENTO`/`RESPUESTAS_EVENTO`: 8 curso vacacional, 9 promo BJJ 2x1; `evento_vigente`, `menu_rows`, `respuesta_directa`) |
 | `prompts.py` | `SYSTEM_PROMPT` del agente; los horarios están aquí **y** en el menú de `contenido.py` |
 | `agente.py` | Herramientas `solicitar_asistencia_humana` y `guardar_datos_prospecto`, `AgenteKudo`, `build_agent_input` |
-| `whatsapp.py` | Cliente async (httpx), firma `X-Hub-Signature-256`, `extraer_mensajes` |
+| `whatsapp.py` | Cliente async (httpx), firma `X-Hub-Signature-256`, `extraer_mensajes` (incluye el anuncio de origen, `referral`, en `MensajeEntrante.anuncio`) |
 | `reintentos.py` | Backoff exponencial: 3 intentos, 1s/2s/4s, timeout de 20s |
 | `sheets.py` | Copia secundaria en Google Sheets; escribe en un hilo y nunca bloquea |
 | `transcripcion.py` | Notas de voz con Whisper |
@@ -61,6 +61,10 @@ Volume montado en `/data` (`DATA_DIR=/data`).
    - audio, que se transcribe;
    - cualquier otro tipo recibe una respuesta amable.
 5. Si el usuario es nuevo (`bienvenido=0`), recibe la bienvenida.
+   Si escribió desde un anuncio "clic a WhatsApp" de una opción del evento (`PALABRAS_ANUNCIO`/`opcion_de_anuncio`
+   en `contenido.py`), la bienvenida es la respuesta de esa opción (curso vacacional o promo BJJ) y el menú.
+   El texto del anuncio se guarda como nota `[Escribió desde el anuncio: «…»]` en el mensaje del cliente, para que el
+   agente responda sobre el anuncio y no sobre el perfil o el historial; el del curso marca `evento`.
 6. Si escribe o toca `"1"`–`"7"` (o `"8"`/`"9"` mientras el evento esté vigente), se envían los mensajes fijos y el menú.
    La opción 8 marca `evento` en el contacto; la 9 (promo BJJ) no.
 7. Lo demás va al agente.

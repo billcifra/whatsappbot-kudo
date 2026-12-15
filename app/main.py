@@ -6,7 +6,7 @@ Flujo de un mensaje (Servicio.procesar):
   grupo → se ignora · ya procesado (reintento de Meta) → se ignora
   → texto / opción tocada / nota de voz (Whisper); otros tipos reciben una respuesta amable
   → bot en pausa para ese número → solo se guarda el mensaje
-  → usuario nuevo → bienvenida
+  → usuario nuevo → bienvenida (si escribió desde el anuncio de una opción del evento, la de esa opción)
   → "1"-"7" (y "8" mientras haya evento vigente) → respuesta fija en mensajes cortos + menú interactivo
   → lo demás → agente de OpenAI con historial y perfil; [[MENU]] al final → menú interactivo
 """
@@ -30,8 +30,8 @@ from .agente import AgenteKudo, Respuesta, build_agent_input
 from .config import Settings, cargar_settings
 from .importacion_sheets import MARCA as MARCA_IMPORTACION, importar
 from .contenido import (AUDIO_NO_ENTENDIDO, EVENTO_ID, EVENTO_NOMBRE, FALLA_AGENTE, FILA_MENU_EVENTO,
-                        TIPO_NO_SOPORTADO, TITULO_OPCION, construir_bienvenida, evento_vigente, menu_rows,
-                        respuesta_directa)
+                        TIPO_NO_SOPORTADO, TITULO_OPCION, bienvenida_anuncio, construir_bienvenida,
+                        evento_vigente, menu_rows, opcion_de_anuncio, respuesta_directa)
 from .migracion import MARCA as MARCA_MIGRACION, conectar_redis, migrar_desde_redis
 from .panel import montar_panel
 from .panel.auth import CLAVE_MIN, hash_clave
@@ -49,6 +49,11 @@ log = logging.getLogger("servidor")
 TTL_SEGUNDOS = 60 * 60 * 24 * 90   # 90 días
 MAX_TURNOS = 20                    # turnos (user+assistant) de historial que ve el agente
 VENTANA_SEG = 23.5 * 3600          # margen bajo las 24 h de WhatsApp para texto libre
+
+
+def con_anuncio(texto: str, anuncio: str | None) -> str:
+    """Texto del cliente con la nota del anuncio desde el que escribió (la ven el agente y el panel)."""
+    return f"{texto}\n[Escribió desde el anuncio: «{anuncio}»]" if anuncio else texto
 
 
 class Agente(Protocol):
@@ -142,14 +147,22 @@ class Servicio:
         previo = self.store.contacto(wa_id)
         self.store.registrar_entrante(wa_id, msg.nombre_perfil)
 
+        # --- Anuncio "clic a WhatsApp": el tema del anuncio manda sobre el perfil y el historial ---
+        clave_anuncio = opcion_de_anuncio(msg.anuncio, self.hoy())
+        if msg.anuncio:
+            log.info("%s escribió desde el anuncio: %s", wa_id, msg.anuncio)
+            self.store.registrar_evento(wa_id, "anuncio", msg.anuncio)
+            if clave_anuncio == FILA_MENU_EVENTO["id"]:
+                self.store.actualizar_perfil(wa_id, evento=EVENTO_ID)
+
         if pausado:
             # Lo atiende una persona: se guarda para el panel y para el contexto del agente al reactivar.
-            self.store.agregar_mensaje(wa_id, "user", texto, tipo=tipo)
+            self.store.agregar_mensaje(wa_id, "user", con_anuncio(texto, msg.anuncio), tipo=tipo)
             return
 
         # --- Bienvenida para usuarios nuevos (determinística: gratis e instantánea) ---
         if previo is None or not previo["bienvenido"]:
-            await self._bienvenida(wa_id, texto, tipo)
+            await self._bienvenida(wa_id, texto, tipo, msg.anuncio, clave_anuncio)
             return
 
         # --- Opciones directas del menú (1-7, y 8 si hay evento; escritas o tocadas) ---
@@ -160,15 +173,24 @@ class Servicio:
             return
 
         # --- Todo lo demás va al agente IA, con historial y perfil del prospecto ---
-        await self._agente(wa_id, texto, tipo)
+        await self._agente(wa_id, con_anuncio(texto, msg.anuncio), tipo)
 
-    async def _bienvenida(self, wa_id: str, texto: str, tipo: str) -> None:
+    async def _bienvenida(self, wa_id: str, texto: str, tipo: str, anuncio: str | None = None,
+                          clave_anuncio: str | None = None) -> None:
         self.store.marcar_bienvenido(wa_id)
         self.store.registrar_evento(wa_id, "nuevo_usuario", texto)
-        self.sheets.anotar(INTERESADOS, [wa_id, f"[NUEVO USUARIO] {texto}", self.fecha_registro()])
-        # El primer mensaje no entra al historial del agente (igual que antes); la bienvenida sí,
-        # para que el agente sepa que ya saludó y pidió el nombre.
-        self.store.agregar_mensaje(wa_id, "user", texto, tipo=tipo, para_agente=False)
+        self.sheets.anotar(INTERESADOS, [wa_id, f"[NUEVO USUARIO] {con_anuncio(texto, anuncio)}",
+                                         self.fecha_registro()])
+        # El primer mensaje no entra al historial del agente (igual que antes), salvo que traiga el
+        # anuncio: así el agente sabe por qué escribió. La bienvenida sí entra, para que el agente
+        # sepa que ya saludó (y pidió el nombre, o la edad en la del curso).
+        self.store.agregar_mensaje(wa_id, "user", con_anuncio(texto, anuncio), tipo=tipo, para_agente=bool(anuncio))
+        if clave_anuncio:
+            # Vino por el anuncio de una opción del evento: se le responde eso directamente.
+            for chunk in bienvenida_anuncio(clave_anuncio):
+                await self._enviar(wa_id, chunk, tipo="bienvenida")
+            await self._menu(wa_id)
+            return
         await self._enviar(wa_id, construir_bienvenida(self.hoy()), tipo="bienvenida")
 
     async def _opcion_menu(self, wa_id: str, clave: str, texto: str, contacto: dict[str, Any],

@@ -4,6 +4,8 @@ Editar aquí los textos, horarios del menú, feriados o el evento del momento. L
 agente viven en prompts.py: si cambian, actualizar AMBOS archivos.
 """
 
+import unicodedata
+
 # ---------------------------------------------
 # 📅 Feriados / días SIN clases de prueba
 # ---------------------------------------------
@@ -156,6 +158,13 @@ RESPUESTA_PROMO_BJJ = [
 # Opciones del menú y respuestas fijas que existen solo mientras el evento está vigente.
 FILAS_MENU_EVENTO = [FILA_MENU_EVENTO, FILA_MENU_PROMO_BJJ]
 RESPUESTAS_EVENTO = {FILA_MENU_EVENTO["id"]: RESPUESTA_EVENTO, FILA_MENU_PROMO_BJJ["id"]: RESPUESTA_PROMO_BJJ}
+# Anuncios "clic a WhatsApp": si el texto del anuncio (título + texto, en minúsculas y sin acentos)
+# contiene una de estas palabras, el cliente nuevo recibe como bienvenida esa opción del evento.
+# Se revisan en orden: el curso primero (su anuncio dice "entrena Kudo... para tus hijos").
+PALABRAS_ANUNCIO = {
+    FILA_MENU_EVENTO["id"]: ("camp", "vacacional", "hijos", "ninos"),
+    FILA_MENU_PROMO_BJJ["id"]: ("2x1", "jiu", "bjj"),
+}
 # --- Ejemplo (Winter Camp jul-2026), dejar comentado como plantilla: ---
 # EVENTO_PROMO_HASTA = "2026-07-17"
 # EVENTO_TEASER = (
@@ -320,6 +329,28 @@ def respuesta_directa(clave: str, hoy: str) -> list[str] | None:
     if evento_vigente(hoy):
         return RESPUESTAS_EVENTO.get(clave)
     return None
+
+
+def _sin_acentos(texto: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFKD", texto.lower()) if not unicodedata.combining(c))
+
+
+def opcion_de_anuncio(anuncio: str | None, hoy: str) -> str | None:
+    """Opción del evento (8, 9...) que promociona el anuncio, o None (sin anuncio, sin evento o no se reconoce)."""
+    if not anuncio or not evento_vigente(hoy):
+        return None
+    texto = _sin_acentos(anuncio)
+    for clave, palabras in PALABRAS_ANUNCIO.items():
+        if any(p in texto for p in palabras):
+            return clave
+    return None
+
+
+def bienvenida_anuncio(clave: str) -> list[str]:
+    """Bienvenida de quien escribe desde el anuncio de una opción del evento: su respuesta fija con saludo."""
+    primero, *resto = RESPUESTAS_EVENTO[clave]
+    return ["¡Hola! 👋 Bienvenido/a a *KUDO Bolivia*. Te cuento sobre lo que viste en el anuncio:\n\n" + primero,
+            *resto]
 
 
 # Mensajes de conversión para leads de publicidad

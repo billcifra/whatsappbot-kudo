@@ -24,6 +24,7 @@ class MensajeEntrante:
     tipo: str                   # text, interactive, audio, image, sticker, ...
     texto: str                  # texto escrito o id de la opción tocada ("" si no aplica)
     media_id: str | None = None
+    anuncio: str | None = None  # texto del anuncio "clic a WhatsApp" desde el que escribió (referral)
 
 
 def firma_valida(cuerpo: bytes, cabecera: str | None, app_secret: str) -> bool:
@@ -32,6 +33,15 @@ def firma_valida(cuerpo: bytes, cabecera: str | None, app_secret: str) -> bool:
         return False
     esperado = hmac.new(app_secret.encode(), cuerpo, hashlib.sha256).hexdigest()
     return hmac.compare_digest(esperado, cabecera.removeprefix("sha256="))
+
+
+def texto_anuncio(referral: dict[str, Any] | None) -> str | None:
+    """Título y texto del anuncio de Facebook/Instagram (campo `referral` del mensaje), o None."""
+    if not referral:
+        return None
+    partes = [str(referral.get(k) or "").strip() for k in ("headline", "body")]
+    texto = " — ".join(p for p in partes if p) or str(referral.get("source_url") or "").strip()
+    return texto[:300] or None
 
 
 def extraer_mensajes(payload: dict[str, Any]) -> list[MensajeEntrante]:
@@ -57,7 +67,7 @@ def extraer_mensajes(payload: dict[str, Any]) -> list[MensajeEntrante]:
                 de = m.get("from", "")
                 resultado.append(MensajeEntrante(
                     msg_id=m.get("id", ""), wa_id=de, nombre_perfil=nombres.get(de), tipo=tipo,
-                    texto=texto or "", media_id=media_id,
+                    texto=texto or "", media_id=media_id, anuncio=texto_anuncio(m.get("referral")),
                 ))
     return resultado
 
