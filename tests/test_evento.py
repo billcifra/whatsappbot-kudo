@@ -197,3 +197,16 @@ def test_panel_filtra_por_evento_y_exporta_edad(settings):
         assert len(filas) == 1 and filas[0].endswith(f"9 años,Infantil,{EVENTO_ID}")
         ficha = c.get(f"/panel/conversaciones/{CLIENTE}").text
         assert "9 años" in ficha and "Infantil" in ficha and "Curso vacacional" in ficha
+
+
+def test_bjj_para_ninos_en_los_turnos_de_tarde_y_noche():
+    """Ya no hay BJJ Kids (18:30–19:30): los niños entrenan en las clases de la tarde y la noche."""
+    from app.contenido import EVENTO_INFO, EVENTO_INSTRUCCIONES
+    from app.prompts import SYSTEM_PROMPT
+
+    menu = "\n".join(respuesta_directa("1", "2027-03-01"))
+    for texto in (menu, SYSTEM_PROMPT, EVENTO_INFO, EVENTO_INSTRUCCIONES):
+        assert "18:30–19:30" not in texto
+    assert "BJJ Kids" not in menu + EVENTO_INFO + EVENTO_INSTRUCCIONES
+    assert "Jiu-Jitsu (niños, jóvenes y adultos)*\n• Lun, Mié y Vie: 17:00–18:30 y 19:30–21:00" in menu
+    assert "BJJ para niños" in SYSTEM_PROMPT
