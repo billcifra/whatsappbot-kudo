@@ -62,7 +62,7 @@ EVENTO_INFO = (                     # descripción: nombre, fechas, horarios, pr
     "mensual; no lo confundas con el curso vacacional, que es Bs. 400 por dos meses.)\n"
     "  • Solo en la clase de la NOCHE: lunes, miércoles y viernes de 19:30 a 21:00.\n"
     "  • Profesor: Nelson Escobar, cinturón negro 2.º grado en BJJ (Altitud MMA y PS Phoenix BJJ).\n"
-    "  • Para mujeres y varones, desde principiantes hasta avanzados.\n"
+    "  • Para niños (desde los 6 años), jóvenes y adultos, mujeres y varones, desde principiantes hasta avanzados.\n"
     "  • Con el 2x1 NO hay clase de prueba: la inscripción es directa.\n"
     "  • NO aplica al BJJ de la tarde (17:00–18:30): ese turno sigue con su precio normal "
     "y su clase de prueba gratis.\n"
@@ -104,7 +104,7 @@ EVENTO_INSTRUCCIONES = (            # instrucciones al agente sobre cómo respon
     "menciona que el 2x1 aplica solo al turno de la noche. Nunca omitas el turno de la tarde ni des "
     "a entender que ya no existe. Solo si el usuario YA eligió un turno, responde sobre ese turno.\n"
     "  • Menciona la promo de forma proactiva, como un EXTRA (sin reemplazar la información general "
-    "de BJJ), cuando un joven o adulto se interese por BJJ o pregunten por promociones de vacaciones.\n"
+    "de BJJ), cuando alguien se interese por BJJ (para sí o para un niño) o pregunten por promociones de vacaciones.\n"
     "  • Si se van a inscribir DOS personas nuevas juntas (pareja, amigo, familiar) en BJJ de la "
     "noche, aplica el 2x1: inscripción DIRECTA, SIN clase de prueba. No ofrezcas ni coordines clase "
     "de prueba para ellos (esto prevalece sobre la regla general de la clase de prueba); cierra "
@@ -150,7 +150,7 @@ RESPUESTA_PROMO_BJJ = [
     "💥 *Promoción 2x1 para nuevos alumnos:* se inscriben dos y pagan *una sola mensualidad* "
     "(Bs. 250 al mes entre los dos).\n\n"
     "📅 Lunes, miércoles y viernes · 🕢 19:30 a 21:00\n"
-    "🥋 Mujeres y varones, de principiantes a avanzados.\n"
+    "🥋 Niños, jóvenes y adultos, de principiantes a avanzados.\n"
     "🏆 Prof. Nelson Escobar, cinturón negro 2.º grado (Altitud MMA y PS Phoenix BJJ).\n"
     "⏳ Válida hasta el 29 de enero.",
 

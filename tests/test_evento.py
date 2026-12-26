@@ -210,3 +210,6 @@ def test_bjj_para_ninos_en_los_turnos_de_tarde_y_noche():
     assert "BJJ Kids" not in menu + EVENTO_INFO + EVENTO_INSTRUCCIONES
     assert "Jiu-Jitsu (niños, jóvenes y adultos)*\n• Lun, Mié y Vie: 17:00–18:30 y 19:30–21:00" in menu
     assert "BJJ para niños" in SYSTEM_PROMPT
+    # La promo 2x1 de la noche también vale para niños
+    assert "Para niños (desde los 6 años), jóvenes y adultos" in EVENTO_INFO
+    assert "Niños, jóvenes y adultos" in RESPUESTA_PROMO_BJJ[0]
